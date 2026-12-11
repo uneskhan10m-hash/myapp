@@ -1,7 +1,7 @@
 {
   "name": "My Counter",
   "short_name": "Counter",
-  "start_url": "./app.html",
+  "start_url": "./chat.html",
   "display": "standalone",
   "background_color": "#f2f2f2",
   "theme_color": "#4a90e2",
