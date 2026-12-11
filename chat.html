@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chat</title>
+<style>
+body{font-family:sans-serif;margin:0;display:flex;flex-direction:column;height:100vh;background:#eef}
+#setup{padding:12px;background:#fff}
+#setup input{width:100%;padding:10px;margin:4px 0;font-size:16px;box-sizing:border-box}
+#setup button{width:100%;padding:12px;font-size:16px;margin-top:6px}
+#msgs{flex:1;overflow-y:auto;padding:10px}
+.m{background:#fff;padding:8px 12px;border-radius:12px;margin:6px 0;max-width:80%}
+.me{background:#cfe8ff;margin-left:auto}
+.n{font-size:12px;color:#555}
+#bar{display:none;padding:8px;background:#fff}
+#bar input{flex:1;padding:10px;font-size:16px}
+#bar button{padding:10px 16px;font-size:16px}
+</style></head><body>
+<div id="setup">
+<input id="name" placeholder="Tumhara naam">
+<input id="topic" placeholder="Room ka secret naam (dono same likho)">
+<button onclick="join()">Join</button>
+</div>
+<div id="msgs"></div>
+<div id="bar">
+<input id="txt" placeholder="Message likho">
+<button onclick="send()">Send</button>
+</div>
+<script>
+let topic='', name='', es=null;
+const nameEl=document.getElementById('name'), topicEl=document.getElementById('topic');
+nameEl.value=localStorage.getItem('name')||'';
+topicEl.value=localStorage.getItem('topic')||'';
+
+function join(){
+  name=nameEl.value.trim(); topic=topicEl.value.trim();
+  if(!name||!topic){alert('Naam aur room naam dono likho');return;}
+  localStorage.setItem('name',name); localStorage.setItem('topic',topic);
+  document.getElementById('setup').style.display='none';
+  document.getElementById('bar').style.display='flex';
+  if(es) es.close();
+  es=new EventSource('https://ntfy.sh/'+encodeURIComponent(topic)+'/sse?since=1h');
+  es.onmessage=e=>{
+    const d=JSON.parse(e.data);
+    if(d.event!=='message') return;
+    add(d.message, d.title||'');
+  };
+}
+
+function add(text,who){
+  const div=document.createElement('div');
+  div.className='m'+(who===name?' me':'');
+  const n=document.createElement('div'); n.className='n'; n.textContent=who;
+  const t=document.createElement('div'); t.textContent=text;
+  div.appendChild(n); div.appendChild(t);
+  const m=document.getElementById('msgs'); m.appendChild(div); m.scrollTop=m.scrollHeight;
+}
+
+function send(){
+  const el=document.getElementById('txt');
+  const t=el.value.trim(); if(!t) return;
+  fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:topic,title:name,message:t})});
+  el.value='';
+}
+</script></body></html>
