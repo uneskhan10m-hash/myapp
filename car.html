@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Car Dodge</title>
+<style>
+body{margin:0;background:#111;color:#fff;font-family:sans-serif;text-align:center;user-select:none}
+h2{margin:10px 0}
+canvas{background:#222;border:2px solid #ffd700;touch-action:none;max-width:95vw}
+#score{font-size:18px;margin:6px}
+.pad{display:flex;gap:20px;justify-content:center;margin-top:10px}
+.pad button{width:110px;height:60px;font-size:28px;border:none;border-radius:10px;background:#ffd700;color:#000}
+button.s{padding:10px 18px;font-size:16px;border:none;border-radius:8px;background:#7b2ff7;color:#fff;margin-top:8px}
+</style></head><body>
+<h2>🏎️ Car Dodge</h2>
+<div id="score">Score: 0</div>
+<canvas id="c" width="300" height="420"></canvas>
+<div class="pad">
+<button onclick="move(-1)">◀</button>
+<button onclick="move(1)">▶</button>
+</div>
+<button class="s" onclick="restart()">Naya game</button>
+<script>
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+const W=300, H=420, LANES=[50,150,250];
+let car, foes, score, over, timer, speed;
+
+function restart(){
+  car={lane:1, y:H-70};
+  foes=[]; score=0; speed=3; over=false;
+  document.getElementById('score').textContent='Score: 0';
+  clearInterval(timer);
+  timer=setInterval(tick,20);
+}
+function move(d){
+  if(over) return;
+  car.lane=Math.max(0,Math.min(2,car.lane+d));
+}
+function tick(){
+  if(over) return;
+  if(Math.random()<0.02) foes.push({lane:Math.floor(Math.random()*3), y:-60});
+  foes.forEach(f=>f.y+=speed);
+  foes=foes.filter(f=>f.y<H+60);
+  for(const f of foes){
+    if(f.lane===car.lane && f.y+60>car.y && f.y<car.y+60){
+      over=true; clearInterval(timer);
+      draw();
+      ctx.fillStyle='#fff'; ctx.font='bold 24px sans-serif';
+      ctx.fillText('GAME OVER', 80, H/2);
+      return;
+    }
+  }
+  score++;
+  if(score%300===0) speed+=0.5;
+  document.getElementById('score').textContent='Score: '+Math.floor(score/10);
+  draw();
+}
+function rect(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(x,y,w,h); }
+function draw(){
+  rect(0,0,W,H,'#222');
+  rect(97,0,6,H,'#555'); rect(197,0,6,H,'#555');
+  foes.forEach(f=>rect(LANES[f.lane]-25,f.y,50,60,'#e53935'));
+  rect(LANES[car.lane]-25,car.y,50,60,'#ffd700');
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft') move(-1);
+  if(e.key==='ArrowRight') move(1);
+});
+restart();
+</script></body></html>
