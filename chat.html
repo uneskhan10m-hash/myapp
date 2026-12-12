@@ -7,11 +7,14 @@ body{font-family:sans-serif;margin:0;display:flex;flex-direction:column;height:1
 #setup{padding:12px;background:#fff}
 #setup input{width:100%;padding:10px;margin:4px 0;font-size:16px;box-sizing:border-box}
 #setup button{width:100%;padding:12px;font-size:16px;margin-top:6px}
+#top{display:none;padding:6px 10px;background:#fff;justify-content:flex-end}
+#top button{font-size:14px;padding:6px 10px}
 #msgs{flex:1;overflow-y:auto;padding:10px}
-.m{background:#fff;padding:8px 12px;border-radius:12px;margin:6px 0;max-width:80%}
+.m{position:relative;background:#fff;padding:8px 30px 8px 12px;border-radius:12px;margin:6px 0;max-width:80%}
 .me{background:#cfe8ff;margin-left:auto}
 .n{font-size:12px;color:#555}
 .m img{max-width:100%;border-radius:8px;margin-top:4px}
+.del{position:absolute;top:4px;right:4px;border:none;background:none;font-size:16px;cursor:pointer}
 #bar{display:none;padding:8px;background:#fff;align-items:center;gap:6px}
 #bar input[type=text]{flex:1;min-width:0;padding:10px;font-size:16px}
 #bar button,#bar label{padding:10px 12px;font-size:18px;cursor:pointer}
@@ -22,6 +25,7 @@ body{font-family:sans-serif;margin:0;display:flex;flex-direction:column;height:1
 <input id="topic" placeholder="Room ka secret naam (dono same likho)">
 <button onclick="join()">Join</button>
 </div>
+<div id="top"><button onclick="clearAll()">Screen saaf karo</button></div>
 <div id="msgs"></div>
 <div id="bar">
 <label for="file">📷</label>
@@ -41,6 +45,7 @@ function join(){
   localStorage.setItem('name',name); localStorage.setItem('topic',topic);
   document.getElementById('setup').style.display='none';
   document.getElementById('bar').style.display='flex';
+  document.getElementById('top').style.display='flex';
   if(es) es.close();
   es=new EventSource('https://ntfy.sh/'+encodeURIComponent(topic)+'/sse?since=1h');
   es.onmessage=e=>{
@@ -60,8 +65,13 @@ function add(text,who,att){
   } else {
     const t=document.createElement('div'); t.textContent=text; div.appendChild(t);
   }
+  const del=document.createElement('button'); del.className='del'; del.textContent='🗑';
+  del.onclick=()=>div.remove();
+  div.appendChild(del);
   const m=document.getElementById('msgs'); m.appendChild(div); m.scrollTop=m.scrollHeight;
 }
+
+function clearAll(){ document.getElementById('msgs').innerHTML=''; }
 
 function send(){
   const el=document.getElementById('txt');
