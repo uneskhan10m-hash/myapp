@@ -26,7 +26,7 @@ body{font-family:sans-serif;margin:0;display:flex;flex-direction:column;height:1
 #gst{font-size:15px;margin:6px 0;min-height:20px}
 #board{display:none;grid-template-columns:repeat(3,70px);gap:6px;justify-content:center;margin:8px 0}
 #board div{width:70px;height:70px;background:#eef;border-radius:8px;font-size:34px;line-height:70px;cursor:pointer;font-weight:bold}
-#guessBox input,#quizBox input{padding:8px;font-size:15px;width:60%;border:1px solid #ccc;border-radius:6px}
+#games input{padding:8px;font-size:15px;width:60%;border:1px solid #ccc;border-radius:6px}
 </style></head><body>
 <div id="setup">
 <input id="name" placeholder="Tumhara naam">
@@ -40,25 +40,20 @@ body{font-family:sans-serif;margin:0;display:flex;flex-direction:column;height:1
 <div id="games">
 <div class="row">
 <button onclick="pick('xox')">XOX</button>
-<button onclick="pick('guess')">Number Guess</button>
 <button onclick="pick('rps')">Rock Paper Scissors</button>
 <button onclick="pick('quiz')">Quiz</button>
 <button onclick="closeGames()">Band karo</button>
 </div>
 <div id="gst"></div>
 <div id="board"></div>
-<div id="guessBox" style="display:none">
-<input id="guessIn" type="number" placeholder="1 se 100 ke beech number">
-<button onclick="sendGuess()">Guess</button>
-</div>
-<div class="row" id="rpsBox" style="display:none">
+<div id="rpsBox" class="row" style="display:none">
 <button onclick="rps('🪨')">🪨</button>
 <button onclick="rps('📄')">📄</button>
 <button onclick="rps('✂️')">✂️</button>
 </div>
 <div id="quizBox" style="display:none">
 <input id="quizIn" placeholder="Jawab likho">
-<button onclick="sendQuizAns()">Jawab bhejo</button>
+<button onclick="sendQuiz()">Bhejo</button>
 </div>
 </div>
 <div id="msgs"></div>
@@ -71,8 +66,7 @@ body{font-family:sans-serif;margin:0;display:flex;flex-direction:column;height:1
 </div>
 <script>
 const myId=Math.random().toString(36).slice(2);
-let joinedAt=0;
-let topic='', name='', es=null;
+let topic='', name='', es=null, joinedAt=0;
 const nameEl=document.getElementById('name'), topicEl=document.getElementById('topic');
 nameEl.value=localStorage.getItem('name')||'';
 topicEl.value=localStorage.getItem('topic')||'';
@@ -87,11 +81,14 @@ function join(){
   document.getElementById('top').style.display='flex';
   joinedAt=Math.floor(Date.now()/1000);
   if(es) es.close();
-  es=new EventSource('https://ntfy.sh/'+encodeURIComponent(topic)+'/sse?since=now');
+  es=new EventSource('https://ntfy.sh/'+encodeURIComponent(topic)+'/sse');
   es.onmessage=e=>{
     const d=JSON.parse(e.data);
     if(d.event!=='message') return;
-    if(d.title==='GAME'){ if(d.time>=joinedAt) onGameMsg(d.message||''); return; }
+    if(d.title==='GAME'){
+      if(d.time>=joinedAt-2) onGameMsg(d.message||'');
+      return;
+    }
     add(d.message||'', d.title||'', d.attachment);
   };
 }
@@ -157,55 +154,59 @@ document.getElementById('file').addEventListener('change', async e=>{
 });
 
 // ---------- Games ----------
-// Message format: GAME|<senderId>|<game>|<action>|<value>|<extra>
-let game='', me='A';
+// Format: GAME|<senderId>|<game>|<action>|<value>|<extra>
+let gameName='', role='A', xb=[], xTurn='X', xSym='X', rpsMine=null, rpsOther=null;
 
 function toggleGames(){
   const g=document.getElementById('games');
   g.style.display = g.style.display==='block' ? 'none' : 'block';
 }
-function closeGames(){ document.getElementById('games').style.display='none'; hideAll(); }
-
-function hideAll(){
-  ['board','guessBox','rpsBox','quizBox'].forEach(id=>document.getElementById(id).style.display='none');
+function closeGames(){
+  document.getElementById('games').style.display='none';
+  hideGameParts();
+}
+function hideGameParts(){
+  document.getElementById('board').style.display='none';
+  document.getElementById('rpsBox').style.display='none';
+  document.getElementById('quizBox').style.display='none';
   document.getElementById('gst').textContent='';
 }
-
 function sendGame(data){
   fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:topic,title:'GAME',message:'GAME|'+myId+'|'+data})});
 }
 
 function pick(g){
-  hideAll();
-  sendGame(g+'|START');
-  startLocal(g,'A');
+  sendGame(g+'|START|');
+  startGame(g,'A');
 }
 
-function startLocal(g,role){
-  me=role; game=g; hideAll();
+function startGame(g,r){
+  gameName=g; role=r;
   document.getElementById('games').style.display='block';
+  hideGameParts();
   if(g==='xox') startXOX();
-  if(g==='guess') startGuess();
   if(g==='rps') startRPS();
   if(g==='quiz') startQuiz();
 }
 
 function onGameMsg(m){
   const p=m.split('|');
-  if(p[0]!=='GAME' || p[1]===myId) return; // apna message ignore
-  const g=p[2], act=p[3]||'', val=p[4]||'', extra=p[5]||'';
-  if(act==='START'){ startLocal(g,'B'); return; }
-  if(g==='xox' && act==='MOVE') xoxMove(+val, extra);
-  if(g==='guess' && act==='G') guessIncoming(+val);
-  if(g==='rps' && act==='R') rpsIncoming(val);
-  if(g==='quiz' && act==='Q') quizIncoming(val);
+  if(p[0]!=='GAME' || p[1]===myId) return;
+  const g=p[2], act=p[3]||'', val=p.slice(4).join('|');
+  if(act==='START'){ startGame(g,'B'); return; }
+  if(g==='xox' && act==='MOVE'){
+    const parts=val.split(':');
+    xoxRemote(+parts[0], parts[1]);
+  }
+  if(g==='rps' && act==='R'){ rpsRemote(val); }
+  if(g==='quiz' && act==='Q'){ quizRemote(val); }
 }
 
 // ---------- XOX ----------
-let xb=Array(9).fill(''), xTurn='X', xSym='X';
 function startXOX(){
-  xb=Array(9).fill(''); xTurn='X';
-  xSym = me==='A' ? 'X' : 'O';
+  xb=Array(9).fill('');
+  xTurn='X';
+  xSym = role==='A' ? 'X' : 'O';
   document.getElementById('board').style.display='grid';
   drawXOX();
 }
@@ -218,7 +219,7 @@ function drawXOX(){
   });
   const w=xWinner();
   const st=document.getElementById('gst');
-  if(w){ st.textContent = w==='D' ? 'Draw!' : w+' jeet gaya!'; }
+  if(w) st.textContent = w==='D' ? 'Draw!' : w+' jeet gaya!';
   else st.textContent='XOX - Turn: '+xTurn+(xTurn===xSym?' (tum)':' (dost)');
 }
 function xWinner(){
@@ -228,64 +229,56 @@ function xWinner(){
 }
 function xoxPlay(i){
   if(xb[i]||xWinner()||xTurn!==xSym) return;
-  xb[i]=xSym; xTurn = xSym==='X'?'O':'X';
-  sendGame('xox|MOVE|'+i+'|'+xSym);
+  xb[i]=xSym;
+  xTurn = xSym==='X'?'O':'X';
+  sendGame('xox|MOVE|'+i+':'+xSym);
   drawXOX();
 }
-function xoxMove(i,sym){
-  if(xb[i]) return;
-  xb[i]=sym; xTurn = sym==='X'?'O':'X';
+function xoxRemote(i,sym){
+  if(isNaN(i)||xb[i]) return;
+  if(!xb.length) return;
+  xb[i]=sym;
+  xTurn = sym==='X'?'O':'X';
   drawXOX();
-}
-
-// ---------- Number Guess ----------
-function startGuess(){
-  document.getElementById('guessBox').style.display='block';
-  document.getElementById('gst').textContent='Dost ka number 1-100 mein guess karo';
-}
-function sendGuess(){
-  const v=document.getElementById('guessIn').value;
-  if(!v) return;
-  sendGame('guess|G|'+v);
-  document.getElementById('gst').textContent='Tumne '+v+' guess kiya, dost ke jawab ka wait';
-  document.getElementById('guessIn').value='';
-}
-function guessIncoming(v){
-  document.getElementById('gst').textContent='Dost ne '+v+' guess kiya. Ab tum apna number guess karo.';
 }
 
 // ---------- Rock Paper Scissors ----------
-let rpsMine=null;
 function startRPS(){
-  rpsMine=null;
+  rpsMine=null; rpsOther=null;
   document.getElementById('rpsBox').style.display='flex';
   document.getElementById('gst').textContent='Apni choice chuno';
 }
 function rps(c){
   rpsMine=c; sendGame('rps|R|'+c);
-  document.getElementById('gst').textContent='Tumne '+c+' chuna, dost ka wait';
+  document.getElementById('rpsBox').style.display='none';
+  checkRPS();
 }
-function rpsIncoming(c){
-  const st=document.getElementById('gst');
-  if(!rpsMine){ st.textContent='Dost ne '+c+' chuna. Tum bhi chuno.'; return; }
+function rpsRemote(c){
+  rpsOther=c;
+  if(!gameName || gameName!=='rps') return;
+  if(!rpsMine){ document.getElementById('gst').textContent='Dost ne chun liya. Tum bhi chuno.'; document.getElementById('rpsBox').style.display='flex'; return; }
+  checkRPS();
+}
+function checkRPS(){
+  if(!rpsMine || !rpsOther) { if(rpsMine) document.getElementById('gst').textContent='Tumne '+rpsMine+' chuna, dost ka wait'; return; }
   const r={'🪨':'✂️','✂️':'📄','📄':'🪨'};
-  const res = rpsMine===c ? 'Barabar!' : (r[rpsMine]===c ? 'Tum jeete!' : 'Dost jeeta!');
-  st.textContent='Tum: '+rpsMine+' | Dost: '+c+' → '+res;
+  const res = rpsMine===rpsOther ? 'Barabar!' : (r[rpsMine]===rpsOther ? 'Tum jeete!' : 'Dost jeeta!');
+  document.getElementById('gst').textContent='Tum: '+rpsMine+' | Dost: '+rpsOther+' → '+res;
 }
 
 // ---------- Quiz ----------
 function startQuiz(){
   document.getElementById('quizBox').style.display='block';
-  document.getElementById('gst').textContent='Apna sawal ka jawab likho aur "Jawab bhejo" dabao';
+  document.getElementById('gst').textContent='Apna jawab likho aur Bhejo dabao';
 }
-function sendQuizAns(){
-  const v=document.getElementById('quizIn').value.trim();
-  if(!v) return;
+function sendQuiz(){
+  const el=document.getElementById('quizIn');
+  const v=el.value.trim(); if(!v) return;
   sendGame('quiz|Q|'+v);
-  document.getElementById('quizIn').value='';
-  document.getElementById('gst').textContent='Jawab bheja gaya';
+  el.value='';
+  document.getElementById('gst').textContent='Tumhara jawab bheja gaya: '+v;
 }
-function quizIncoming(v){
+function quizRemote(v){
   document.getElementById('gst').textContent='Dost ka jawab: '+v;
 }
 </script></body></html>
