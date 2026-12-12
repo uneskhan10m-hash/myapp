@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sheru Bhai: Desi Gangster Prototype</title>
+  <style>
+    body { margin: 0; background: #111; color: #fff; font-family: sans-serif; text-align: center; }
+    canvas { background: #2c3e50; display: block; margin: 10px auto; border: 3px solid #f1c40f; }
+    #hud { font-size: 18px; padding: 10px; background: #000; }
+    .controls button { padding: 12px 18px; margin: 4px; font-size: 16px; border-radius: 8px; border: none; background: #f1c40f; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    💰 Paisa: ₹<span id="money">5000</span> | 🚓 Wanted Level: <span id="wanted">0</span>⭐ | Mode: <span id="mode">On Foot</span>
+  </div>
+  <canvas id="game" width="800" height="450"></canvas>
+  <div class="controls">
+    <button onclick="spawnCar()">📱 Phone: Supercar Mangwao</button>
+    <button onclick="toggleCar()">🚗 Car Mein Baitho / Utro (E)</button>
+    <button onclick="addMoney()">💸 Money Drop (+₹1000)</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    let money = 5000;
+    let wanted = 0;
+    let inCar = false;
+
+    const player = { x: 150, y: 220, size: 22, speed: 4, color: "#e67e22" };
+    const car = { x: 300, y: 220, w: 55, h: 30, speed: 8, color: "#f1c40f", active: true };
+    const police = { x: 700, y: 100, w: 50, h: 28, speed: 3.2, color: "#3498db" };
+
+    const keys = {};
+    window.addEventListener("keydown", e => {
+      keys[e.key.toLowerCase()] = true;
+      if (e.key.toLowerCase() === "e") toggleCar();
+    });
+    window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+    function spawnCar() {
+      car.x = player.x + 50;
+      car.y = player.y;
+      car.active = true;
+    }
+
+    function toggleCar() {
+      const dist = Math.hypot(player.x - car.x, player.y - car.y);
+      if (!inCar && dist < 70) {
+        inCar = true;
+        document.getElementById("mode").innerText = "Driving Supercar";
+      } else if (inCar) {
+        inCar = false;
+        player.x = car.x;
+        player.y = car.y - 35;
+        document.getElementById("mode").innerText = "On Foot";
+      }
+    }
+
+    function addMoney() {
+      money += 1000;
+      wanted = Math.min(5, wanted + 1);
+      document.getElementById("money").innerText = money;
+      document.getElementById("wanted").innerText = wanted;
+    }
+
+    function update() {
+      let target = inCar ? car : player;
+      let spd = inCar ? car.speed : player.speed;
+
+      if (keys["w"] || keys["arrowup"]) target.y -= spd;
+      if (keys["s"] || keys["arrowdown"]) target.y += spd;
+      if (keys["a"] || keys["arrowleft"]) target.x -= spd;
+      if (keys["d"] || keys["arrowright"]) target.x += spd;
+
+      if (inCar) {
+        player.x = car.x;
+        player.y = car.y;
+      }
+
+      // Police chases if wanted > 0
+      if (wanted > 0) {
+        let angle = Math.atan2(target.y - police.y, target.x - police.x);
+        police.x += Math.cos(angle) * (police.speed + wanted * 0.4);
+        police.y += Math.sin(angle) * (police.speed + wanted * 0.4);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Road markings
+      ctx.fillStyle = "#34495e";
+      ctx.fillRect(0, 180, 800, 100);
+
+      // Royal Mansion Zone
+      ctx.fillStyle = "#8e44ad";
+      ctx.fillRect(20, 20, 140, 110);
+      ctx.fillStyle = "#fff";
+      ctx.fillText("ROYAL MANSION", 35, 80);
+
+      // Draw Car
+      if (car.active) {
+        ctx.fillStyle = car.color;
+        ctx.fillRect(car.x, car.y, car.w, car.h);
+        ctx.fillStyle = "#000";
+        ctx.fillText("SHERU GT", car.x + 4, car.y + 18);
+      }
+
+      // Draw Player
+      if (!inCar) {
+        ctx.fillStyle = player.color;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.fillText("Sheru Bhai", player.x - 25, player.y - 16);
+      }
+
+      // Draw Police
+      if (wanted > 0) {
+        ctx.fillStyle = police.color;
+        ctx.fillRect(police.x, police.y, police.w, police.h);
+        ctx.fillStyle = "#ff4d4d";
+        ctx.fillText("POLICE", police.x + 6, police.y + 18);
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
