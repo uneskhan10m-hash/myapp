@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sheru Bhai: Royal Gangster 3D</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: 'Segoe UI', Roboto, sans-serif; touch-action: none; }
+    #gameCanvas { display: block; width: 100%; height: 100%; }
+
+    /* Top Left Minimap & Music */
+    #minimap-wrap {
+      position: fixed; top: 14px; left: 16px; width: 92px; height: 92px;
+      border-radius: 50%; border: 3px solid rgba(255,255,255,0.85);
+      background: #4cc9f0; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.5); z-index: 20;
+    }
+    #minimap { width: 100%; height: 100%; display: block; }
+    #music-btn {
+      position: fixed; top: 112px; left: 14px; width: 32px; height: 32px;
+      border-radius: 50%; background: rgba(30, 35, 45, 0.75); border: 1.5px solid rgba(255,255,255,0.5);
+      color: #fff; font-size: 15px; display: flex; align-items: center; justify-content: center; z-index: 20; cursor: pointer;
+    }
+
+    /* Top Center HUD */
+    #hud-top {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 12px; align-items: center;
+      background: rgba(15, 18, 25, 0.65); padding: 6px 16px; border-radius: 20px;
+      border: 1px solid rgba(241, 196, 15, 0.5); color: #fff; font-weight: 700; font-size: 13px; z-index: 20;
+      backdrop-filter: blur(4px);
+    }
+    .gold-text { color: #f1c40f; }
+    #wanted-stars { letter-spacing: 2px; color: #ff4757; }
+
+    /* Top Right Power & Weapon */
+    #top-right-btns {
+      position: fixed; top: 14px; right: 16px; display: flex; gap: 10px; z-index: 20;
+    }
+    .circle-btn {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(35, 42, 55, 0.72); border: 2px solid rgba(255,255,255,0.45);
+      color: #fff; font-size: 19px; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4); cursor: pointer; transition: transform 0.1s;
+    }
+    .circle-btn:active { transform: scale(0.9); background: rgba(241, 196, 15, 0.45); }
+
+    /* Bottom Left Joystick, Phone & Health */
+    #joystick-zone {
+      position: fixed; bottom: 42px; left: 26px; width: 115px; height: 115px;
+      border-radius: 50%; background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.28);
+      z-index: 20;
+    }
+    #joystick-knob {
+      position: absolute; top: 32px; left: 32px; width: 48px; height: 48px;
+      border-radius: 50%; background: rgba(30,30,35,0.75); border: 2px solid rgba(255,255,255,0.6);
+      pointer-events: none;
+    }
+    #phone-btn {
+      position: fixed; bottom: 28px; left: 162px; width: 44px; height: 44px;
+      border-radius: 50%; background: rgba(35, 42, 55, 0.8); border: 2px solid rgba(255,255,255,0.55);
+      color: #fff; font-size: 18px; display: flex; align-items: center; justify-content: center; z-index: 20; cursor: pointer;
+    }
+    #health-bar-wrap {
+      position: fixed; bottom: 14px; left: 24px; width: 120px; height: 7px;
+      background: rgba(0,0,0,0.6); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.3); z-index: 20;
+    }
+    #health-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #2ecc71, #f1c40f); }
+
+    /* Right Action Buttons (Punch, Jump, Sprint, Vehicle) */
+    #right-actions {
+      position: fixed; bottom: 24px; right: 20px; width: 150px; height: 170px; z-index: 20; pointer-events: none;
+    }
+    #right-actions .action-btn { pointer-events: auto; position: absolute; }
+    #btn-punch {
+      top: 10px; left: 10px; width: 58px; height: 58px; border-radius: 50%;
+      background: rgba(255,255,255,0.22); border: 2px solid rgba(255,255,255,0.6);
+      color: #fff; font-size: 26px; display: flex; align-items: center; justify-content: center;
+    }
+    #btn-jump {
+      top: 48px; right: 6px; width: 48px; height: 48px; border-radius: 50%;
+      background: rgba(35, 42, 55, 0.72); border: 2px solid rgba(255,255,255,0.45);
+      color: #fff; font-size: 20px; display: flex; align-items: center; justify-content: center;
+    }
+    #btn-sprint {
+      bottom: 8px; right: 6px; width: 52px; height: 52px; border-radius: 50%;
+      background: rgba(35, 42, 55, 0.72); border: 2px solid rgba(255,255,255,0.45);
+      color: #fff; font-size: 22px; display: flex; align-items: center; justify-content: center;
+    }
+    #btn-enter-car {
+      bottom: 12px; left: 4px; padding: 8px 12px; border-radius: 18px;
+      background: #f1c40f; color: #111; font-weight: 800; font-size: 12px;
+      border: 2px solid #fff; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+
+    /* Royal Phone Modal */
+    #phone-modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none;
+      align-items: center; justify-content: center; z-index: 50;
+    }
+    #phone-body {
+      width: 270px; background: linear-gradient(160deg, #1e2430, #10131a);
+      border: 3px solid #f1c40f; border-radius: 28px; padding: 18px; color: #fff;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.8); text-align: center;
+    }
+    #phone-screen {
+      background: #0b0e14; border: 1px solid #444; border-radius: 12px;
+      padding: 10px; margin: 10px 0; font-size: 22px; letter-spacing: 4px; color: #f1c40f; font-weight: bold; min-height: 44px;
+    }
+    .dial-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .dial-btn {
+      padding: 12px; background: #262e3d; border: 1px solid #455065; border-radius: 10px;
+      color: #fff; font-size: 18px; font-weight: bold; cursor: pointer;
+    }
+    .dial-btn:active { background: #f1c40f; color: #000; }
+    .cheat-list { font-size: 11px; color: #bdc3c7; text-align: left; background: rgba(255,255,255,0.06); padding: 8px; border-radius: 8px; line-height: 1.5; }
+    #toast {
+      position: fixed; top: 62px; left: 50%; transform: translateX(-50%);
+      background: rgba(241, 196, 15, 0.95); color: #111; font-weight: 800; font-size: 13px;
+      padding: 6px 16px; border-radius: 20px; display: none; z-index: 40; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Minimap & Music -->
+  <div id="minimap-wrap"><canvas id="minimap" width="92" height="92"></canvas></div>
+  <div id="music-btn" onclick="toggleAudio()">🎵</div>
+
+  <!-- Top HUD -->
+  <div id="hud-top">
+    <span>💰 <span id="money-val" class="gold-text">₹50,000</span></span>
+    <span>|</span>
+    <span id="wanted-stars">☆☆☆☆☆</span>
+  </div>
+  <div id="toast">Royal Supercar Summoned!</div>
+
+  <!-- Top Right Buttons -->
+  <div id="top-right-btns">
+    <div class="circle-btn" onclick="activateRoyalBoost()">⚡</div>
+    <div class="circle-btn" onclick="fireWeapon()">🔫</div>
+  </div>
+
+  <!-- Bottom Left Joystick, Phone & Health -->
+  <div id="joystick-zone"><div id="joystick-knob"></div></div>
+  <div id="phone-btn" onclick="openPhone()">📱</div>
+  <div id="health-bar-wrap"><div id="health-fill"></div></div>
+
+  <!-- Right Action Buttons -->
+  <div id="right-actions">
+    <div id="btn-punch" class="action-btn" onclick="doPunch()">✊</div>
+    <div id="btn-jump" class="action-btn" onclick="doJump()">🦘</div>
+    <div id="btn-sprint" class="action-btn" onclick="toggleSprint()">🏃</div>
+    <div id="btn-enter-car" class="action-btn" onclick="toggleVehicle()">🚗 DRIVE</div>
+  </div>
+
+  <!-- Royal Phone Overlay -->
+  <div id="phone-modal" onclick="if(event.target===this) closePhone()">
+    <div id="phone-body">
+      <div style="font-weight:800; color:#f1c40f; font-size:14px;">👑 ROYAL PHONE</div>
+      <div id="phone-screen"></div>
+      <div class="dial-grid">
+        <button class="dial-btn" onclick="dialNum('1')">1</button>
+        <button class="dial-btn" onclick="dialNum('2')">2</button>
+        <button class="dial-btn" onclick="dialNum('3')">3</button>
+        <button class="dial-btn" onclick="dialNum('4')">4</button>
+        <button class="dial-btn" onclick="dialNum('5')">5</button>
+        <button class="dial-btn" onclick="dialNum('6')">6</button>
+        <button class="dial-btn" onclick="dialNum('7')">7</button>
+        <button class="dial-btn" onclick="dialNum('8')">8</button>
+        <button class="dial-btn" onclick="dialNum('9')">9</button>
+        <button class="dial-btn" style="background:#c0392b;" onclick="clearDial()">C</button>
+        <button class="dial-btn" onclick="dialNum('0')">0</button>
+        <button class="dial-btn" style="background:#27ae60;" onclick="submitDial()">CALL</button>
+      </div>
+      <div class="cheat-list">
+        <b>Cheat Codes:</b><br>
+        • <b>1111</b> : Royal Gold Supercar<br>
+        • <b>2222</b> : Heavy Monster SUV<br>
+        • <b>3333</b> : Royal Helicopter<br>
+        • <b>4444</b> : Royal Sports Bike<br>
+        • <b>5555</b> : Clear Police Wanted
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // --- SCENE & RENDERER ---
+    const canvas = document.getElementById('gameCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x5da9e9);
+    scene.fog = new THREE.FogExp2(0x7ec0ee, 0.0045);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 600);
+
+    // --- LIGHTING ---
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b5e2b, 0.85);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff5e0, 1.1);
+    dirLight.position.set(45, 80, 50);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 220;
+    const d = 80;
+    dirLight.shadow.camera.left = -d; dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d; dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    // --- MATERIALS ---
+    const matStone = new THREE.MeshStandardMaterial({ color: 0xb8b2a6, roughness: 0.85 });
+    const matGrass = new THREE.MeshStandardMaterial({ color: 0x3d7a2c, roughness: 0.9 });
+    const matRoad = new THREE.MeshStandardMaterial({ color: 0x2c3038, roughness: 0.8 });
+    const matCream = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.5 });
+    const matGold = new THREE.MeshStandardMaterial({ color: 0xf1c40f, metalness: 0.75, roughness: 0.25 });
+    const matIron = new THREE.MeshStandardMaterial({ color: 0x1c1e24, metalness: 0.6, roughness: 0.4 });
+    const matGlass = new THREE.MeshStandardMaterial({ color: 0x88ccff, metalness: 0.9, roughness: 0.1, transparent: true, opacity: 0.65 });
+
+    // --- ENVIRONMENT (ROYAL MANSION & CITY) ---
+    // Base Grass Island
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), matGrass);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Stone Driveway (like screenshot)
+    const driveway = new THREE.Mesh(new THREE.BoxGeometry(14, 0.08, 60), matStone);
+    driveway.position.set(0, 0.04, 10);
+    driveway.receiveShadow = true;
+    scene.add(driveway);
+
+    // Main Highway Road in front of Mansion
+    const mainRoad = new THREE.Mesh(new THREE.BoxGeometry(400, 0.09, 18), matRoad);
+    mainRoad.position.set(0, 0.045, 48);
+    mainRoad.receiveShadow = true;
+    scene.add(mainRoad);
+
+    // Cross Road
+    const crossRoad = new THREE.Mesh(new THREE.BoxGeometry(18, 0.09, 400), matRoad);
+    crossRoad.position.set(65, 0.045, 0);
+    crossRoad.receiveShadow = true;
+    scene.add(crossRoad);
+
+    // Royal Mansion Compound Walls & Gate Pillars
+    function createPillar(x, z) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(2.2, 5.2, 2.2), matCream);
+      p.position.set(x, 2.6, z);
+      p.castShadow = true; p.receiveShadow = true;
+      scene.add(p);
+
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.4, 2.6), matGold);
+      cap.position.set(x, 5.3, z);
+      scene.add(cap);
+
+      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 0.2), matIron);
+      crest.position.set(x, 3.3, z + 1.12);
+      scene.add(crest);
+    }
+
+    createPillar(-7.5, -6);
+    createPillar(7.5, -6);
+
+    // Left & Right Boundary Walls + Hedges
+    const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(36, 4.2, 1.2), matCream);
+    wallLeft.position.set(-26.5, 2.1, -6);
+    wallLeft.castShadow = true;
+    scene.add(wallLeft);
+
+    const wallRight = new THREE.Mesh(new THREE.BoxGeometry(36, 4.2, 1.2), matCream);
+    wallRight.position.set(26.5, 2.1, -6);
+    wallRight.castShadow = true;
+    scene.add(wallRight);
+
+    const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x225518, roughness: 0.9 });
+    const hedgeL = new THREE.Mesh(new THREE.BoxGeometry(34, 1.3, 1.6), hedgeMat);
+    hedgeL.position.set(-25, 0.65, -4.2);
+    scene.add(hedgeL);
+
+    const hedgeR = new THREE.Mesh(new THREE.BoxGeometry(34, 1.3, 1.6), hedgeMat);
+    hedgeR.position.set(25, 0.65, -4.2);
+    scene.add(hedgeR);
+
+    // Sliding Iron Gate
+    const gateGroup = new THREE.Group();
+    const gateFrame = new THREE.Mesh(new THREE.BoxGeometry(12.8, 4.4, 0.3), new THREE.MeshStandardMaterial({ color: 0x111111, wireframe: true }));
+    gateFrame.position.y = 2.2;
+    gateGroup.add(gateFrame);
+    for (let i = -6; i <= 6; i += 0.6) {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.4, 6), matIron);
+      bar.position.set(i, 2.2, 0);
+      gateGroup.add(bar);
+    }
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(12.8, 0.25, 0.25), matIron);
+    topRail.position.y = 4.35;
+    gateGroup.add(topRail);
+    gateGroup.position.set(0, 0, -6);
+    scene.add(gateGroup);
+
+    // Modern Royal Mansion Building behind Gate
+    const mansionBase = new THREE.Mesh(new THREE.BoxGeometry(34, 9, 20), matCream);
+    mansionBase.position.set(12, 4.5, -28);
+    mansionBase.castShadow = true;
+    scene.add(mansionBase);
+
+    const mansionRoof = new THREE.Mesh(new THREE.BoxGeometry(38, 1.2, 24), matIron);
+    mansionRoof.position.set(12, 9.4, -28);
+    scene.add(mansionRoof);
+
+    const mansionGlass = new THREE.Mesh(new THREE.BoxGeometry(30, 5.5, 20.4), matGlass);
+    mansionGlass.position.set(12, 4.8, -28);
+    scene.add(mansionGlass);
+
+    // Money Drop Zone inside Mansion Courtyard
+    const moneyPad = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.15, 24), matGold);
+    moneyPad.position.set(-8, 0.08, -16);
+    scene.add(moneyPad);
+
+    // City Buildings & Stunt Ramps
+    const buildingColors = [0xdcdde1, 0x7f8fa6, 0xf5f6fa, 0x353b48];
+    const cityBuildings = [
+      { x: -55, z: 85, w: 18, h: 35, d: 18 },
+      { x: -20, z: 90, w: 22, h: 48, d: 20 },
+      { x: 25, z: 88, w: 20, h: 40, d: 20 },
+      { x: 95, z: 75, w: 24, h: 55, d: 24 },
+      { x: 98, z: 15, w: 20, h: 32, d: 22 },
+      { x: 95, z: -45, w: 22, h: 44, d: 20 },
+      { x: -65, z: 15, w: 18, h: 28, d: 18 }
+    ];
+    cityBuildings.forEach((b, idx) => {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(b.w, b.h, b.d),
+        new THREE.MeshStandardMaterial({ color: buildingColors[idx % buildingColors.length], roughness: 0.6 })
+      );
+      mesh.position.set(b.x, b.h / 2, b.z);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      scene.add(mesh);
+    });
+
+    // Stunt Ramp on Highway
+    const ramp = new THREE.Mesh(new THREE.BoxGeometry(10, 1.2, 16), matGold);
+    ramp.position.set(35, 1.6, 48);
+    ramp.rotation.z = 0.28;
+    scene.add(ramp);
+
+    // --- 3D SHERU BHAI CHARACTER (WHITE & GOLD SUIT + LION HEAD) ---
+    const sheru = new THREE.Group();
+
+    // Legs (White Trousers with Gold Stripe)
+    const legGeo = new THREE.BoxGeometry(0.36, 1.15, 0.38);
+    const leftLeg = new THREE.Mesh(legGeo, matCream);
+    leftLeg.position.set(-0.24, 0.58, 0);
+    leftLeg.castShadow = true;
+    sheru.add(leftLeg);
+
+    const rightLeg = new THREE.Mesh(legGeo, matCream);
+    rightLeg.position.set(0.24, 0.58, 0);
+    rightLeg.castShadow = true;
+    sheru.add(rightLeg);
+
+    // Torso (White Royal Suit Jacket + Gold Trim + Gold Chain)
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.25, 0.48), matCream);
+    torso.position.set(0, 1.78, 0);
+    torso.castShadow = true;
+    sheru.add(torso);
+
+    const goldTrimL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.22, 0.51), matGold);
+    goldTrimL.position.set(-0.24, 1.78, 0);
+    sheru.add(goldTrimL);
+
+    const goldTrimR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.22, 0.51), matGold);
+    goldTrimR.position.set(0.24, 1.78, 0);
+    sheru.add(goldTrimR);
+
+    const goldChain = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 8, 16), matGold);
+    goldChain.position.set(0, 2.15, 0.24);
+    goldChain.rotation.x = 0.3;
+    sheru.add(goldChain);
+
+    // Arms
+    const armGeo = new THREE.BoxGeometry(0.28, 1.1, 0.3);
+    const leftArm = new THREE.Mesh(armGeo, matCream);
+    leftArm.position.set(-0.64, 1.78, 0);
+    leftArm.castShadow = true;
+    sheru.add(leftArm);
+
+    const rightArm = new THREE.Mesh(armGeo, matCream);
+    rightArm.position.set(0.64, 1.78, 0);
+    rightArm.castShadow = true;
+    sheru.add(rightArm);
+
+    // 3D Lion Head + Mane
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 2.75, 0);
+
+    const maneMat = new THREE.MeshStandardMaterial({ color: 0xd9b382, roughness: 0.85 });
+    const faceMat = new THREE.MeshStandardMaterial({ color: 0xf2dfc4, roughness: 0.6 });
+    const mane = new THREE.Mesh(new THREE.DodecahedronGeometry(0.56, 1), maneMat);
+    headGroup.add(mane);
+
+    const face = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.58, 0.56), faceMat);
+    face.position.set(0, -0.02, 0.14);
+    headGroup.add(face);
+
+    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.24, 0.28), faceMat);
+    snout.position.set(0, -0.14, 0.44);
+    headGroup.add(snout);
+
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.08), new THREE.MeshStandardMaterial({ color: 0x2c2c2c }));
+    nose.position.set(0, -0.06, 0.58);
+    headGroup.add(nose);
+
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeMat);
+    eyeL.position.set(-0.15, 0.08, 0.43);
+    headGroup.add(eyeL);
+
+    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeMat);
+    eyeR.position.set(0.15, 0.08, 0.43);
+    headGroup.add(eyeR);
+
+    sheru.add(headGroup);
+    sheru.position.set(0, 0, 8);
+    scene.add(sheru);
+
+    // --- VEHICLES & POLICE SYSTEM ---
+    const vehicles = [];
+    const policeCars = [];
+    const bullets = [];
+    let currentVehicle = null;
+
+    function createVehicleMesh(type) {
+      const group = new THREE.Group();
+      if (type === 'supercar') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.75, 4.6), matCream);
+        body.position.y = 0.65; body.castShadow = true;
+        group.add(body);
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.78, 4.65), matGold);
+        stripe.position.y = 0.65;
+        group.add(stripe);
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.62, 2.2), matGlass);
+        cabin.position.set(0, 1.25, -0.2);
+        group.add(cabin);
+      } else if (type === 'suv') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 5.0), matIron);
+        body.position.y = 0.95; body.castShadow = true;
+        group.add(body);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.25, 5.05), matGold);
+        trim.position.y = 0.85;
+        group.add(trim);
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 3.2), matGlass);
+        cabin.position.set(0, 1.9, -0.3);
+        group.add(cabin);
+      } else if (type === 'heli') {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 12), matGold);
+        body.scale.set(1, 0.85, 1.6); body.position.y = 1.6;
+        group.add(body);
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.4, 3.6), matIron);
+        tail.position.set(0, 1.7, -2.8);
+        group.add(tail);
+        const rotor = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.08, 0.35), matIron);
+        rotor.position.set(0, 3.0, 0);
+        group.add(rotor);
+        group.userData.rotor = rotor;
+      } else if (type === 'bike') {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.75, 2.2), matGold);
+        frame.position.y = 0.75;
+        group.add(frame);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 0.6), matGlass);
+        visor.position.set(0, 1.15, 0.65);
+        group.add(visor);
+      } else if (type === 'police') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.85, 4.4), new THREE.MeshStandardMaterial({ color: 0x1b263b }));
+        body.position.y = 0.7;
+        group.add(body);
+        const siren = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 0.3), new THREE.MeshBasicMaterial({ color: 0xff2e4c }));
+        siren.position.set(0, 1.65, 0);
+        group.add(siren);
+      }
+
+      if (type !== 'heli') {
+        const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.35, 12);
+        wheelGeo.rotateZ(Math.PI / 2);
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+        const positions = type === 'bike'
+          ? [[0, 0.42, 0.85], [0, 0.42, -0.85]]
+          : [[-1.1, 0.42, 1.4], [1.1, 0.42, 1.4], [-1.1, 0.42, -1.4], [1.1, 0.42, -1.4]];
+        positions.forEach(p => {
+          const w = new THREE.Mesh(wheelGeo, wheelMat);
+          w.position.set(p[0], p[1], p[2]);
+          group.add(w);
+        });
+      }
+      return group;
+    }
+
+    function spawnVehicle(type, label) {
+      const vMesh = createVehicleMesh(type);
+      const forwardX = Math.sin(sheru.rotation.y);
+      const forwardZ = Math.cos(sheru.rotation.y);
+      vMesh.position.set(sheru.position.x + forwardX * 5 + 2.5, 0, sheru.position.z + forwardZ * 5);
+      vMesh.rotation.y = sheru.rotation.y;
+      scene.add(vMesh);
+      vehicles.push({ mesh: vMesh, type, speed: 0, altitude: 0 });
+      showToast(label + " Summoned!");
+    }
+
+    // Spawn one starter Royal Supercar near driveway
+    const starterCar = createVehicleMesh('supercar');
+    starterCar.position.set(6, 0, 16);
+    scene.add(starterCar);
+    vehicles.push({ mesh: starterCar, type: 'supercar', speed: 0, altitude: 0 });
+
+    // --- GAME STATE & CONTROLS ---
+    let money = 50000;
+    let wanted = 0;
+    let health = 100;
+    let isSprinting = false;
+    let velocityY = 0;
+    let isGrounded = true;
+    let walkCycle = 0;
+    let punchTimer = 0;
+    let cameraYaw = Math.PI; // Camera looks from behind Sheru toward Mansion gate
+    let cameraPitch = 0.22;
+    let moneyCooldown = 0;
+
+    const joyState = { active: false, x: 0, y: 0, id: null };
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+
+    joyZone.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      joyState.active = true;
+      joyState.id = t.identifier;
+      updateJoystick(t.clientX, t.clientY);
+    });
+
+    window.addEventListener('touchmove', e => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (joyState.active && t.identifier === joyState.id) {
+          updateJoystick(t.clientX, t.clientY);
+        } else if (t.clientX > window.innerWidth * 0.35) {
+          // Camera swipe on right/center screen
+          if (t.target.classList.contains('action-btn') || t.target.classList.contains('circle-btn')) continue;
+          if (t.target._lastX !== undefined) {
+            cameraYaw -= (t.clientX - t.target._lastX) * 0.008;
+            cameraPitch = Math.max(0.05, Math.min(0.85, cameraPitch + (t.clientY - t.target._lastY) * 0.006));
+          }
+          t.target._lastX = t.clientX;
+          t.target._lastY = t.clientY;
+        }
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchend', e => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (joyState.active && t.identifier === joyState.id) {
+          joyState.active = false;
+          joyState.x = 0; joyState.y = 0;
+          joyKnob.style.transform = 'translate(0px, 0px)';
+        }
+        delete t.target._lastX;
+      }
+    });
+
+    function updateJoystick(cx, cy) {
+      const rect = joyZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      let dx = cx - centerX;
+      let dy = cy - centerY;
+      const maxDist = 36;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxDist) { dx = (dx / dist) * maxDist; dy = (dy / dist) * maxDist; }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyState.x = dx / maxDist;
+      joyState.y = dy / maxDist;
+    }
+
+    // Keyboard fallback for PC testing
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      keys[e.key.toLowerCase()] = true;
+      if (e.code === 'Space') doJump();
+      if (e.key.toLowerCase() === 'e') toggleVehicle();
+      if (e.key.toLowerCase() === 'f') fireWeapon();
+    });
+    window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+    // Actions
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.style.display = 'block';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.style.display = 'none', 2200);
+    }
+
+    function updateHUD() {
+      document.getElementById('money-val').innerText = '₹' + money.toLocaleString('en-IN');
+      document.getElementById('wanted-stars').innerText = '★'.repeat(wanted) + '☆'.repeat(5 - wanted);
+      document.getElementById('health-fill').style.width = health + '%';
+    }
+
+    function doPunch() {
+      punchTimer = 0.35;
+      addWanted();
+    }
+
+    function doJump() {
+      if (currentVehicle && currentVehicle.type === 'heli') {
+        currentVehicle.altitude = Math.min(35, currentVehicle.altitude + 2.5);
+        return;
+      }
+      if (isGrounded && !currentVehicle) {
+        velocityY = 0.26;
+        isGrounded = false;
+      }
+    }
+
+    function toggleSprint() {
+      isSprinting = !isSprinting;
+      document.getElementById('btn-sprint').style.background = isSprinting ? '#f1c40f' : 'rgba(35,42,55,0.72)';
+      document.getElementById('btn-sprint').style.color = isSprinting ? '#000' : '#fff';
+      showToast(isSprinting ? 'Sprint Mode ON' : 'Normal Walk');
+    }
+
+    function activateRoyalBoost() {
+      if (currentVehicle) {
+        currentVehicle.speed = 1.15;
+        showToast('⚡ Nitro Royal Boost!');
+      } else {
+        health = 100;
+        updateHUD();
+        showToast('⚡ Royal Health Restored!');
+      }
+    }
+
+    function fireWeapon() {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffdd00 }));
+      const source = currentVehicle ? currentVehicle.mesh : sheru;
+      b.position.set(source.position.x, source.position.y + 1.6, source.position.z);
+      const dir = new THREE.Vector3(Math.sin(source.rotation.y), 0, Math.cos(source.rotation.y));
+      scene.add(b);
+      bullets.push({ mesh: b, dir, life: 60 });
+      addWanted();
+    }
+
+    function addWanted() {
+      if (wanted < 5) {
+        wanted++;
+        updateHUD();
+        spawnPoliceCar();
+      }
+    }
+
+    function spawnPoliceCar() {
+      if (policeCars.length >= 3) return;
+      const pMesh = createVehicleMesh('police');
+      pMesh.position.set(sheru.position.x + (Math.random() > 0.5 ? 35 : -35), 0, sheru.position.z + 35);
+      scene.add(pMesh);
+      policeCars.push(pMesh);
+    }
+
+    function toggleVehicle() {
+      if (currentVehicle) {
+        sheru.visible = true;
+        sheru.position.set(currentVehicle.mesh.position.x - 2.2, 0, currentVehicle.mesh.position.z);
+        currentVehicle = null;
+        document.getElementById('btn-enter-car').innerText = '🚗 DRIVE';
+        showToast('Exited Vehicle');
+        return;
+      }
+      for (const v of vehicles) {
+        if (sheru.position.distanceTo(v.mesh.position) < 5.5) {
+          currentVehicle = v;
+          sheru.visible = false;
+          document.getElementById('btn-enter-car').innerText = '🚪 EXIT';
+          showToast('Driving ' + v.type.toUpperCase());
+          break;
+        }
+      }
+    }
+
+    // Phone Logic
+    let dialed = '';
+    function openPhone() { dialed = ''; document.getElementById('phone-screen').innerText = ''; document.getElementById('phone-modal').style.display = 'flex'; }
+    function closePhone() { document.getElementById('phone-modal').style.display = 'none'; }
+    function dialNum(n) { if (dialed.length < 6) { dialed += n; document.getElementById('phone-screen').innerText = dialed; } }
+    function clearDial() { dialed = ''; document.getElementById('phone-screen').innerText = ''; }
+    function submitDial() {
+      closePhone();
+      if (dialed === '1111') spawnVehicle('supercar', 'Royal Gold Supercar');
+      else if (dialed === '2222') spawnVehicle('suv', 'Heavy Monster SUV');
+      else if (dialed === '3333') spawnVehicle('heli', 'Royal Helicopter');
+      else if (dialed === '4444') spawnVehicle('bike', 'Royal Sports Bike');
+      else if (dialed === '5555') {
+        wanted = 0;
+        policeCars.forEach(p => scene.remove(p));
+        policeCars.length = 0;
+        updateHUD();
+        showToast('Police Wanted Cleared!');
+      } else {
+        showToast('Invalid Cheat Code');
+      }
+    }
+
+    // Simple WebAudio Synth Toggle
+    let audioCtx = null, isMuted = true;
+    function toggleAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      isMuted = !isMuted;
+      document.getElementById('music-btn').innerText = isMuted ? '🔇' : '🔊';
+      showToast(isMuted ? 'Sound Muted' : 'Royal Vibe Audio ON');
+    }
+
+    // --- MINIMAP RENDERER ---
+    const mmCanvas = document.getElementById('minimap');
+    const mmCtx = mmCanvas.getContext('2d');
+    function drawMinimap() {
+      mmCtx.clearRect(0, 0, 92, 92);
+      mmCtx.fillStyle = '#56ccf2';
+      mmCtx.fillRect(0, 0, 92, 92);
+
+      // Roads
+      mmCtx.fillStyle = '#34495e';
+      mmCtx.fillRect(0, 56, 92, 7);
+      mmCtx.fillRect(62, 0, 7, 92);
+
+      // Mansion
+      mmCtx.fillStyle = '#f1c40f';
+      mmCtx.fillRect(36, 26, 20, 14);
+
+      // Player dot
+      const px = 46 + (sheru.position.x * 0.35);
+      const py = 46 + (sheru.position.z * 0.35);
+      mmCtx.fillStyle = '#ffffff';
+      mmCtx.beginPath();
+      mmCtx.arc(Math.max(10, Math.min(82, px)), Math.max(10, Math.min(82, py)), 4, 0, Math.PI * 2);
+      mmCtx.fill();
+
+      // Police dots
+      mmCtx.fillStyle = '#ff2e4c';
+      policeCars.forEach(p => {
+        const ex = 46 + (p.position.x * 0.35);
+        const ey = 46 + (p.position.z * 0.35);
+        mmCtx.beginPath();
+        mmCtx.arc(Math.max(8, Math.min(84, ex)), Math.max(8, Math.min(84, ey)), 3.5, 0, Math.PI * 2);
+        mmCtx.fill();
+      });
+    }
+
+    // --- MAIN ANIMATION LOOP ---
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Combine Joystick + Keyboard
+      let moveX = joyState.x;
+      let moveZ = joyState.y;
+      if (keys['a'] || keys['arrowleft']) moveX = -1;
+      if (keys['d'] || keys['arrowright']) moveX = 1;
+      if (keys['w'] || keys['arrowup']) moveZ = -1;
+      if (keys['s'] || keys['arrowdown']) moveZ = 1;
+
+      const inputMag = Math.min(1, Math.hypot(moveX, moveZ));
+
+      // Sliding Mansion Gate opens when Sheru or Vehicle is nearby
+      const activePos = currentVehicle ? currentVehicle.mesh.position : sheru.position;
+      const distGate = Math.hypot(activePos.x, activePos.z + 6);
+      const targetGateX = distGate < 12 ? -11.5 : 0;
+      gateGroup.position.x += (targetGateX - gateGroup.position.x) * 0.08;
+
+      // Money Pad Collection
+      if (activePos.distanceTo(moneyPad.position) < 3.2 && moneyCooldown <= 0) {
+        money += 2500;
+        moneyCooldown = 45;
+        updateHUD();
+        showToast('+₹2,500 Royal Income!');
+      }
+      if (moneyCooldown > 0) moneyCooldown--;
+
+      // Update Rotor animations on Helicopters
+      vehicles.forEach(v => {
+        if (v.type === 'heli' && v.mesh.userData.rotor) {
+          v.mesh.userData.rotor.rotation.y += (v === currentVehicle ? 0.45 : 0.05);
+        }
+      });
+
+      if (!currentVehicle) {
+        // ON FOOT MOVEMENT
+        if (inputMag > 0.08) {
+          const moveAngle = Math.atan2(moveX, moveZ) + cameraYaw + Math.PI;
+          sheru.rotation.y = moveAngle;
+          const speed = (isSprinting ? 0.24 : 0.13) * inputMag;
+          sheru.position.x += Math.sin(moveAngle) * speed;
+          sheru.position.z += Math.cos(moveAngle) * speed;
+
+          walkCycle += isSprinting ? 0.26 : 0.16;
+          leftLeg.rotation.x = Math.sin(walkCycle) * 0.65;
+          rightLeg.rotation.x = -Math.sin(walkCycle) * 0.65;
+          leftArm.rotation.x = -Math.sin(walkCycle) * 0.55;
+          rightArm.rotation.x = Math.sin(walkCycle) * 0.55;
+        } else {
+          leftLeg.rotation.x *= 0.8;
+          rightLeg.rotation.x *= 0.8;
+          leftArm.rotation.x *= 0.8;
+          rightArm.rotation.x *= 0.8;
+        }
+
+        // Punch Animation
+        if (punchTimer > 0) {
+          punchTimer -= 0.02;
+          rightArm.rotation.x = -1.8;
+        }
+
+        // Jump & Gravity
+        sheru.position.y += velocityY;
+        if (sheru.position.y > 0) {
+          velocityY -= 0.015;
+        } else {
+          sheru.position.y = 0;
+          velocityY = 0;
+          isGrounded = true;
+        }
+
+        // Check nearby vehicle for DRIVE prompt
+        let nearVeh = false;
+        for (const v of vehicles) {
+          if (sheru.position.distanceTo(v.mesh.position) < 5.5) { nearVeh = true; break; }
+        }
+        document.getElementById('btn-enter-car').style.display = nearVeh ? 'block' : 'none';
+      } else {
+        // VEHICLE DRIVING / FLYING
+        document.getElementById('btn-enter-car').style.display = 'block';
+        const maxSpd = currentVehicle.type === 'supercar' ? 0.65 : currentVehicle.type === 'bike' ? 0.58 : 0.45;
+        if (moveZ < -0.1) currentVehicle.speed = Math.min(maxSpd, currentVehicle.speed + 0.02);
+        else if (moveZ > 0.1) currentVehicle.speed = Math.max(-0.25, currentVehicle.speed - 0.025);
+        else currentVehicle.speed *= 0.95;
+
+        if (Math.abs(currentVehicle.speed) > 0.02 || currentVehicle.type === 'heli') {
+          currentVehicle.mesh.rotation.y -= moveX * 0.045;
+        }
+        currentVehicle.mesh.position.x += Math.sin(currentVehicle.mesh.rotation.y) * currentVehicle.speed;
+        currentVehicle.mesh.position.z += Math.cos(currentVehicle.mesh.rotation.y) * currentVehicle.speed;
+
+        if (currentVehicle.type === 'heli') {
+          currentVehicle.mesh.position.y += (currentVehicle.altitude - currentVehicle.mesh.position.y) * 0.08;
+        }
+        sheru.position.copy(currentVehicle.mesh.position);
+      }
+
+      // Police AI Chase
+      policeCars.forEach(p => {
+        const dx = activePos.x - p.position.x;
+        const dz = activePos.z - p.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 4.5) {
+          const ang = Math.atan2(dx, dz);
+          p.rotation.y = ang;
+          p.position.x += Math.sin(ang) * 0.24;
+          p.position.z += Math.cos(ang) * 0.24;
+        }
+      });
+
+      // Bullets update
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.mesh.position.addScaledVector(b.dir, 1.4);
+        b.life--;
+        if (b.life <= 0) {
+          scene.remove(b.mesh);
+          bullets.splice(i, 1);
+        }
+      }
+
+      // Third-Person Camera Follow
+      const camDist = currentVehicle ? 11.5 : 6.8;
+      const targetY = activePos.y + (currentVehicle ? 3.2 : 2.3);
+      const camX = activePos.x - Math.sin(cameraYaw) * camDist;
+      const camZ = activePos.z - Math.cos(cameraYaw) * camDist;
+      const camY = targetY + Math.sin(cameraPitch) * camDist;
+
+      camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.18);
+      camera.lookAt(activePos.x, targetY, activePos.z);
+
+      drawMinimap();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    updateHUD();
+    animate();
+  </script>
+</body>
+</html>
