@@ -70,6 +70,8 @@ body{font-family:sans-serif;margin:0;display:flex;flex-direction:column;height:1
 <button onclick="send()">Send</button>
 </div>
 <script>
+const myId=Math.random().toString(36).slice(2);
+let joinedAt=0;
 let topic='', name='', es=null;
 const nameEl=document.getElementById('name'), topicEl=document.getElementById('topic');
 nameEl.value=localStorage.getItem('name')||'';
@@ -83,12 +85,13 @@ function join(){
   document.getElementById('setup').style.display='none';
   document.getElementById('bar').style.display='flex';
   document.getElementById('top').style.display='flex';
+  joinedAt=Math.floor(Date.now()/1000);
   if(es) es.close();
-  es=new EventSource('https://ntfy.sh/'+encodeURIComponent(topic)+'/sse?since=1h');
+  es=new EventSource('https://ntfy.sh/'+encodeURIComponent(topic)+'/sse?since=now');
   es.onmessage=e=>{
     const d=JSON.parse(e.data);
     if(d.event!=='message') return;
-    if(d.title==='GAME'){ onGameMsg(d.message||''); return; }
+    if(d.title==='GAME'){ if(d.time>=joinedAt) onGameMsg(d.message||''); return; }
     add(d.message||'', d.title||'', d.attachment);
   };
 }
@@ -154,8 +157,8 @@ document.getElementById('file').addEventListener('change', async e=>{
 });
 
 // ---------- Games ----------
-// Har game ka message: "GAME|<game>|<data>"
-let game='', me='A';   // me: 'A' ya 'B' (jisne game shuru kiya wo A)
+// Message format: GAME|<senderId>|<game>|<action>|<value>|<extra>
+let game='', me='A';
 
 function toggleGames(){
   const g=document.getElementById('games');
@@ -169,29 +172,30 @@ function hideAll(){
 }
 
 function sendGame(data){
-  fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:topic,title:'GAME',message:'GAME|'+data})});
+  fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:topic,title:'GAME',message:'GAME|'+myId+'|'+data})});
 }
 
 function pick(g){
-  game=g; hideAll();
+  hideAll();
   sendGame(g+'|START');
   startLocal(g,'A');
 }
 
 function startLocal(g,role){
   me=role; game=g; hideAll();
+  document.getElementById('games').style.display='block';
   if(g==='xox') startXOX();
   if(g==='guess') startGuess();
   if(g==='rps') startRPS();
   if(g==='quiz') startQuiz();
 }
 
-// Dost ke message handle karo
 function onGameMsg(m){
-  const p=m.replace(/^GAME\|/,'').split('|');
-  const g=p[0], act=p[1]||'', val=p[2]||'';
-  if(act==='START'){ startLocal(g,'B'); document.getElementById('games').style.display='block'; return; }
-  if(g==='xox' && act==='MOVE') xoxMove(+val, p[3]);
+  const p=m.split('|');
+  if(p[0]!=='GAME' || p[1]===myId) return; // apna message ignore
+  const g=p[2], act=p[3]||'', val=p[4]||'', extra=p[5]||'';
+  if(act==='START'){ startLocal(g,'B'); return; }
+  if(g==='xox' && act==='MOVE') xoxMove(+val, extra);
   if(g==='guess' && act==='G') guessIncoming(+val);
   if(g==='rps' && act==='R') rpsIncoming(val);
   if(g==='quiz' && act==='Q') quizIncoming(val);
@@ -203,7 +207,6 @@ function startXOX(){
   xb=Array(9).fill(''); xTurn='X';
   xSym = me==='A' ? 'X' : 'O';
   document.getElementById('board').style.display='grid';
-  document.getElementById('games').style.display='block';
   drawXOX();
 }
 function drawXOX(){
@@ -236,11 +239,8 @@ function xoxMove(i,sym){
 }
 
 // ---------- Number Guess ----------
-let secret=null, gTurn=false;
 function startGuess(){
   document.getElementById('guessBox').style.display='block';
-  document.getElementById('games').style.display='block';
-  secret=Math.floor(Math.random()*100)+1; // is game mein dono ka number alag hota hai
   document.getElementById('gst').textContent='Dost ka number 1-100 mein guess karo';
 }
 function sendGuess(){
@@ -251,8 +251,7 @@ function sendGuess(){
   document.getElementById('guessIn').value='';
 }
 function guessIncoming(v){
-  const st=document.getElementById('gst');
-  st.textContent='Dost ne '+v+' guess kiya. Ab tum apna number guess karo.';
+  document.getElementById('gst').textContent='Dost ne '+v+' guess kiya. Ab tum apna number guess karo.';
 }
 
 // ---------- Rock Paper Scissors ----------
@@ -260,7 +259,6 @@ let rpsMine=null;
 function startRPS(){
   rpsMine=null;
   document.getElementById('rpsBox').style.display='flex';
-  document.getElementById('games').style.display='block';
   document.getElementById('gst').textContent='Apni choice chuno';
 }
 function rps(c){
@@ -271,15 +269,14 @@ function rpsIncoming(c){
   const st=document.getElementById('gst');
   if(!rpsMine){ st.textContent='Dost ne '+c+' chuna. Tum bhi chuno.'; return; }
   const r={'🪨':'✂️','✂️':'📄','📄':'🪨'};
-  let res = rpsMine===c ? 'Barabar!' : (r[rpsMine]===c ? 'Tum jeete!' : 'Dost jeeta!');
+  const res = rpsMine===c ? 'Barabar!' : (r[rpsMine]===c ? 'Tum jeete!' : 'Dost jeeta!');
   st.textContent='Tum: '+rpsMine+' | Dost: '+c+' → '+res;
 }
 
 // ---------- Quiz ----------
 function startQuiz(){
   document.getElementById('quizBox').style.display='block';
-  document.getElementById('games').style.display='block';
-  document.getElementById('gst').textContent='Apna sawal likho aur "Jawab bhejo" dabao';
+  document.getElementById('gst').textContent='Apna sawal ka jawab likho aur "Jawab bhejo" dabao';
 }
 function sendQuizAns(){
   const v=document.getElementById('quizIn').value.trim();
