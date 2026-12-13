@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KHAN CARS – The World of Supercars</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Helvetica Neue',Arial,sans-serif;background:#0a0a0a;color:#fff;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+/* Loader */
+#loader{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:999;transition:opacity .8s}
+#loader.hide{opacity:0;pointer-events:none}
+.logo-anim{font-size:clamp(28px,6vw,54px);letter-spacing:6px;color:#d4af37;font-weight:700;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.3;transform:scale(.96)}50%{opacity:1;transform:scale(1)}}
+/* Nav */
+nav{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:18px 26px;z-index:50;transition:background .4s}
+nav.solid{background:rgba(0,0,0,.92);box-shadow:0 1px 0 #222}
+.brand{color:#d4af37;font-weight:700;letter-spacing:3px;font-size:18px}
+.links a{margin-left:20px;font-size:13px;letter-spacing:2px;text-transform:uppercase}
+.links a:hover{color:#d4af37}
+.menu-btn{display:none;background:none;border:1px solid #d4af37;color:#d4af37;padding:6px 12px;cursor:pointer;font-size:13px}
+@media(max-width:760px){.links{display:none}.links.open{display:flex;flex-direction:column;position:fixed;top:60px;right:0;background:#000;width:100%;padding:20px;gap:14px}.links.open a{margin:0}.menu-btn{display:block}}
+/* Hero */
+.hero{height:100vh;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at center,#2b2410 0%,#000 70%);overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 40%,rgba(212,175,55,.15) 50%,transparent 60%);animation:sweep 6s linear infinite}
+@keyframes sweep{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.hero h1{font-size:clamp(38px,9vw,96px);font-weight:800;letter-spacing:4px;line-height:1.05;opacity:0;transform:translateY(40px);animation:up 1.2s .3s forwards}
+.hero h1 span{color:#d4af37}
+.hero p{margin-top:18px;font-size:clamp(14px,2.4vw,20px);color:#ccc;letter-spacing:2px;opacity:0;animation:up 1.2s .7s forwards}
+.hero .cta{margin-top:34px;opacity:0;animation:up 1.2s 1s forwards}
+@keyframes up{to{opacity:1;transform:translateY(0)}}
+.btn{display:inline-block;margin:8px;padding:14px 28px;border:1px solid #d4af37;color:#d4af37;letter-spacing:2px;font-size:13px;text-transform:uppercase;transition:.3s}
+.btn:hover{background:#d4af37;color:#000}
+.btn.solid{background:#d4af37;color:#000}
+/* Sections */
+section{padding:90px 24px;text-align:center}
+.eyebrow{color:#d4af37;letter-spacing:4px;font-size:13px;text-transform:uppercase}
+h2{font-size:clamp(28px,5vw,52px);letter-spacing:3px;margin:10px 0 40px;text-transform:uppercase}
+.reveal{opacity:0;transform:translateY(40px);transition:all .9s ease}
+.reveal.show{opacity:1;transform:none}
+/* Models */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;max-width:1100px;margin:auto}
+.card{background:#141414;border:1px solid #2a2a2a;overflow:hidden;transition:transform .4s,border-color .4s,box-shadow .4s;text-align:left}
+.card:hover{transform:translateY(-8px);border-color:#d4af37;box-shadow:0 20px 50px rgba(212,175,55,.15)}
+.card .img{height:200px;background:linear-gradient(135deg,#333,#111);display:flex;align-items:center;justify-content:center;color:#555;font-size:13px;letter-spacing:2px}
+.card .body{padding:22px}
+.card h3{font-size:22px;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+.card p{color:#aaa;font-size:14px;margin:4px 0}
+.card .btn{margin:16px 0 0;padding:10px 18px;font-size:12px}
+/* Detail page */
+#detail{display:none;position:fixed;inset:0;background:#0a0a0a;z-index:100;overflow-y:auto;padding:80px 24px 40px}
+#detail.open{display:block}
+#detail .close{position:fixed;top:16px;right:20px;background:none;border:1px solid #d4af37;color:#d4af37;padding:8px 14px;cursor:pointer;z-index:110}
+#detail .big{height:260px;background:linear-gradient(135deg,#2a2a2a,#000);display:flex;align-items:center;justify-content:center;color:#666;letter-spacing:3px;margin-bottom:24px}
+#detail h2{text-align:left;margin:0 0 10px}
+#detail .specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:20px;text-align:left}
+#detail .specs div{background:#141414;border:1px solid #2a2a2a;padding:16px}
+#detail .specs b{display:block;color:#d4af37;font-size:12px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+/* Experience & Motorsport */
+.dark-band{background:linear-gradient(180deg,#000,#111 50%,#000)}
+.exp h2{font-size:clamp(30px,6vw,64px)}
+.exp p{max-width:640px;margin:0 auto;color:#bbb;line-height:1.7}
+.racing{background:#000}
+.racing .stripe{height:6px;background:linear-gradient(90deg,#d4af37,transparent);margin:0 auto 30px;max-width:300px}
+/* Footer */
+footer{padding:50px 24px 30px;background:#000;border-top:1px solid #222;text-align:center;color:#777;font-size:13px}
+footer .brand{font-size:22px;margin-bottom:16px}
+footer .socials a{margin:0 10px;color:#d4af37;font-size:14px;letter-spacing:1px}
+footer .legal a{margin:0 8px;color:#777}
+footer .legal a:hover{color:#d4af37}
+</style></head><body>
+
+<div id="loader"><div class="logo-anim">KHAN CARS</div></div>
+
+<nav id="nav">
+<div class="brand">KHAN CARS</div>
+<div class="links" id="links">
+<a href="#models">Models</a>
+<a href="#experience">Experience</a>
+<a href="#motorsport">Motorsport</a>
+<a href="#dealers">Dealers</a>
+<a href="#contact">Contact</a>
+</div>
+<button class="menu-btn" onclick="toggleMenu()">MENU</button>
+</nav>
+
+<section class="hero" id="home">
+<div>
+<h1>DRIVING<br><span>HUMAN DREAMS</span></h1>
+<p>BEYOND THE LIMITS. BEYOND THE ORDINARY.</p>
+<div class="cta">
+<a class="btn solid" href="#models">Discover Models</a>
+<a class="btn" href="#experience">Explore More</a>
+</div>
+</div>
+</section>
+
+<section id="models">
+<div class="eyebrow reveal">Our Range</div>
+<h2 class="reveal">MODELS</h2>
+<div class="grid">
+<div class="card reveal" onclick="openCar(0)">
+<div class="img">PHOTO YAHAN LAGAO</div>
+<div class="body"><h3>Khan Vortex</h3><p>Engine: 5.2L V8 Twin Turbo</p><p>Power: 720 HP</p><p>0-100 km/h: 2.9 sec</p><a class="btn">Discover More</a></div>
+</div>
+<div class="card reveal" onclick="openCar(1)">
+<div class="img">PHOTO YAHAN LAGAO</div>
+<div class="body"><h3>Khan Titan SUV</h3><p>Engine: 3.0L V6 Hybrid</p><p>Power: 560 HP</p><p>0-100 km/h: 3.8 sec</p><a class="btn">Discover More</a></div>
+</div>
+<div class="card reveal" onclick="openCar(2)">
+<div class="img">PHOTO YAHAN LAGAO</div>
+<div class="body"><h3>Khan Spectre</h3><p>Engine: Dual Electric Motor</p><p>Power: 1000 HP</p><p>0-100 km/h: 2.1 sec</p><a class="btn">Discover More</a></div>
+</div>
+</div>
+</section>
+
+<section id="experience" class="dark-band exp">
+<div class="eyebrow reveal">Experience</div>
+<h2 class="reveal">NOTHING IS IMPOSSIBLE</h2>
+<p class="reveal">Har sadak ek mauka hai. Khan cars ko sirf chalana nahi, mehsoos karna hai.</p>
+</section>
+
+<section id="motorsport" class="racing">
+<div class="eyebrow reveal">Motorsport</div>
+<h2 class="reveal">KHAN SQUADRA</h2>
+<div class="stripe reveal"></div>
+<p class="reveal" style="max-width:640px;margin:auto;color:#bbb;line-height:1.7">Track par jeet ki kahani: racing heritage, highlights aur engineering. Yahan apni racing photos aur results daalo.</p>
+</section>
+
+<section id="dealers">
+<div class="eyebrow reveal">Dealerships</div>
+<h2 class="reveal">FIND A DEALER</h2>
+<p class="reveal" style="color:#bbb">Apne shehar ka dealer yahan daalo (placeholder).</p>
+</section>
+
+<section id="contact">
+<div class="eyebrow reveal">Contact</div>
+<h2 class="reveal">CONTACT</h2>
+<p class="reveal" style="color:#bbb">Email: info@khancars.example<br>Phone: +91 00000 00000</p>
+</section>
+
+<footer>
+<div class="brand">KHAN CARS</div>
+<div class="socials"><a href="#">INSTAGRAM</a><a href="#">YOUTUBE</a><a href="#">FACEBOOK</a></div>
+<p style="margin:18px 0"><span class="legal"><a href="#">Privacy Policy</a><a href="#">Terms & Conditions</a></span></p>
+<p>© 2026 Khan Cars. Sab haq surakshit.</p>
+</footer>
+
+<div id="detail">
+<button class="close" onclick="closeCar()">✕ BAND KARO</button>
+<div class="big" id="dBig">PHOTO YAHAN LAGAO</div>
+<h2 id="dName"></h2>
+<p id="dDesc" style="color:#bbb;line-height:1.7"></p>
+<div class="specs" id="dSpecs"></div>
+</div>
+
+<script>
+const cars=[
+{name:'Khan Vortex',desc:'Sports coupe jo track aur sadak dono par tez hai.',specs:[['Engine','5.2L V8 Twin Turbo'],['Power','720 HP'],['Torque','800 Nm'],['0-100 km/h','2.9 sec'],['Top speed','330 km/h'],['Weight','1450 kg']]},
+{name:'Khan Titan SUV',desc:'Shaktishali SUV jo hybrid takat ke saath har raasta sambhalti hai.',specs:[['Engine','3.0L V6 Hybrid'],['Power','560 HP'],['Torque','700 Nm'],['0-100 km/h','3.8 sec'],['Top speed','280 km/h'],['Drive','AWD']]},
+{name:'Khan Spectre',desc:'Electric hypercar, jo ek hi pal mein 1000 HP ki takat deta hai.',specs:[['Motor','Dual Electric'],['Power','1000 HP'],['Range','500 km'],['0-100 km/h','2.1 sec'],['Top speed','350 km/h'],['Battery','100 kWh']]}
+];
+
+window.addEventListener('load',()=>setTimeout(()=>document.getElementById('loader').classList.add('hide'),900));
+
+const nav=document.getElementById('nav');
+window.addEventListener('scroll',()=>nav.classList.toggle('solid',scrollY>40));
+
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('show')}),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+function toggleMenu(){ document.getElementById('links').classList.toggle('open'); }
+document.querySelectorAll('.links a').forEach(a=>a.onclick=()=>document.getElementById('links').classList.remove('open'));
+
+function openCar(i){
+  const c=cars[i];
+  document.getElementById('dName').textContent=c.name;
+  document.getElementById('dDesc').textContent=c.desc;
+  document.getElementById('dSpecs').innerHTML=c.specs.map(s=>'<div><b>'+s[0]+'</b>'+s[1]+'</div>').join('');
+  document.getElementById('detail').classList.add('open');
+}
+function closeCar(){ document.getElementById('detail').classList.remove('open'); }
+</script>
+</body></html>
